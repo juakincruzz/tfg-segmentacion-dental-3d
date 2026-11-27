@@ -1,9 +1,9 @@
-\documentclass[a4paper,11pt,openany]{book}
+\documentclass[a4paper,11pt,openany, oneside]{book}
 %\documentclass[a4paper,twoside,11pt,titlepage]{book}
 \usepackage{listings}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage[spanish]{babel}
+\usepackage[spanish,es-tabla]{babel}
 
 % \usepackage[style=list, number=none]{glossary} %
 %\usepackage{titlesec}
@@ -199,6 +199,7 @@ pdfproducer = {pdflatex}
 \tableofcontents
 \listoffigures
 \listoftables
+
 \chapter*{Acrónimos}
 \addcontentsline{toc}{chapter}{Acrónimos}
 \begin{acronym}[DBSCAN]
@@ -210,9 +211,12 @@ pdfproducer = {pdflatex}
     \acro{FPS}{\textit{Farthest Point Sampling}}
     \acro{GCN}{Red convolucional de grafos (\textit{Graph Convolutional Network})}
     \acro{GPU}{Unidad de procesamiento gráfico (\textit{Graphics Processing Unit})}
-    \acro{IA}{Inteligencia artificial}
+    \acro{INTERPOL}{Organización Internacional de Policía Criminal}
     \acro{IOS}{Escaneo intraoral (\textit{Intraoral Scan})}
+    \acro{IoU}{Intersección sobre la unión (\textit{Intersection over Union})}
     \acro{MICCAI}{\textit{Medical Image Computing and Computer Assisted Intervention}}
+    \acro{mIoU}{Media de la intersección sobre la unión (\textit{mean Intersection over Union})}
+    \acro{OE}{Objetivo específico}
     \acro{OPT}{Ortopantomografía}
     \acro{TIR}{\textit{Teeth Identification Rate}}
     \acro{TLA}{\textit{Teeth Localization Accuracy}}
