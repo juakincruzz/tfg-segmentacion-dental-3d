@@ -63,7 +63,7 @@ En cuanto a la estrategia de validación, se empleó una división fija (\textit
 \section{Métodos comparados}
 \label{sec:metodos}
 
-El sistema propuesto se estructurará en dos etapas: segmentación y numeración dental. En la primera se utilizará una única red de segmentación (S1), cuyos resultados servirán como entrada común para los tres métodos de numeración comparados: asignación independiente (N1), ordenación por la curva de la arcada (N2) y asignación mediante el método húngaro (N3). Esta configuración permitirá atribuir las diferencias observadas a las estrategias de numeración, manteniendo constante la segmentación. Asimismo, se realizará un estudio de ablación del método N3, evaluando por separado los términos de forma y posición de la función de coste, así como su combinación, con el fin de determinar la contribución de cada componente. Por último, cada método se presenta mediante una ficha que recoge su entrada, salida, funcionamiento, ventajas, inconvenientes y justificación de su inclusión.
+El sistema propuesto se estructurará en dos etapas: segmentación y numeración dental. En la primera se utilizará una única red de segmentación (S1), cuyos resultados servirán como entrada común para los tres métodos de numeración comparados: asignación independiente (N1), ordenación por la curva de la arcada (N2) y asignación mediante el método húngaro (N3). Esta configuración permitirá atribuir las diferencias observadas a las estrategias de numeración, manteniendo constante la segmentación. Asimismo, se realizará un estudio de ablación del método N3, evaluando por separado los términos de clasificación y posición de la función de coste, así como su combinación, con el fin de determinar la contribución de cada componente. Por último, cada método se presenta mediante una ficha que recoge su entrada, salida, funcionamiento, ventajas, inconvenientes y justificación de su inclusión.
 
 \subsection{Segmentación}
 \label{subsec:metodo-segmentacion}
@@ -176,10 +176,10 @@ La Tabla~\ref{tab:metodo-n3} recoge el método N3, que constituye la propuesta p
          \textbf{Funcionamiento} &
          Se construye una matriz de costes que combina las probabilidades FDI y las distancias respecto a las posiciones del mapa fijo. El método húngaro \cite{kuhnHungarianMethodAssignment1955} obtiene la asignación global de coste mínimo, permitiendo posiciones sin asignar. La función de coste combina la información de clasificación y posición mediante un parámetro de ponderación $\alpha$:
          \[
-         C = \alpha\, C_{\text{forma}} + (1-\alpha)\, C_{\text{posición}},
+         C = \alpha\, C_{\text{clasificación}} + (1-\alpha)\, C_{\text{posición}},
          \]
          
-         donde $C_{\text{forma}}$ representa el coste de clasificación, calculado como el logaritmo negativo de la probabilidad FDI, y $C_{\text{posición}}$ corresponde a la distancia entre el centroide del diente y su posición esperada en el mapa fijo. El parámetro $\alpha \in [0, 1]$ determina la importancia relativa de ambas componentes.\\
+         donde $C_{\text{clasificación}}$ representa el coste de clasificación, calculado como el logaritmo negativo de la probabilidad FDI, y $C_{\text{posición}}$ corresponde a la distancia entre el centroide del diente y su posición esperada en el mapa fijo. El parámetro $\alpha \in [0, 1]$ determina la importancia relativa de ambas componentes.\\
 
          \textbf{Ventajas} &
          Garantiza etiquetas únicas, contempla las ausencias dentales y combina información de clasificación y posición para mejorar la coherencia de la numeración. \\
