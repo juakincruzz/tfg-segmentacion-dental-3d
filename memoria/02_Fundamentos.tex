@@ -21,7 +21,43 @@ En esta sección se abordarán las principales arquitecturas de aprendizaje prof
 \section{El problema de asignación}
 \label{sec:asignacion}
 
-En esta sección se abordará el problema de asignación aplicado al etiquetado dental, cuyo objetivo será establecer una correspondencia entre los dientes detectados y las posiciones definidas por el sistema FDI. Se explicará el funcionamiento del método húngaro, que permite obtener una asignación global de coste mínimo y evitar que una misma etiqueta se asigne a varios dientes. Asimismo, se describirá cómo este procedimiento permite mantener posiciones sin asignar. Con ello, se establecerán los fundamentos para garantizar la coherencia de la numeración en el sistema propuesto.
+Un problema de asignación consiste en establecer correspondencias entre dos conjuntos de elementos, buscando la combinación que tenga el menor coste total posible y respetando determinadas restricciones. Por ejemplo, una empresa necesita repartir varias tareas entre sus trabajadores, buscando que el coste total sea el menor posible y evitando asignar una misma tarea a dos personas. En este tipo de problemas, cada elemento debe asignarse a una única opción y una misma opción no puede recibir varios elementos. En el contexto de este trabajo, el problema consiste en asignar los dientes detectados en un IOS 3D a las 16 posiciones FDI de cada arcada, teniendo en cuenta que algunas posiciones pueden estar vacías debido a la ausencia de dientes.
+
+Para formular matemáticamente este problema, se consideran $n$ dientes detectados y $m$ posiciones disponibles, definiendo un coste $c_{ij}$ que mide lo poco adecuada que resulta la asignación del diente $i$ a la posición $j$. Se utiliza una variable binaria $x_{ij}$, que vale 1 si se realiza dicha asignación y 0 en caso contrario, con el objetivo de minimizar la suma de los costes de todas las asignaciones, como expresa la Ecuación~\eqref{eq:asignacion}. Las restricciones de la Ecuación~\eqref{eq:restricciones} establecen que cada diente debe recibir exactamente una posición, que cada posición puede tener como máximo un diente asignado y que las variables únicamente pueden tomar los valores 0 o 1.
+
+\begin{equation}
+    \min_{x} \sum_{i=1}^{n} \sum_{j=1}^{m} c_{ij}\, x_{ij}
+    \label{eq:asignacion}
+\end{equation}
+
+\begin{equation}
+    \sum_{j=1}^{m} x_{ij} = 1 \;\; \forall i, \qquad
+    \sum_{i=1}^{n} x_{ij} \le 1 \;\; \forall j, \qquad
+    x_{ij} \in \{0, 1\}.
+    \label{eq:restricciones}
+\end{equation}
+
+Si se consideran 16 dientes y 16 posiciones, existen $16! \approx 2{,}1 \cdot 10^{13}$ asignaciones posibles, por lo que probarlas todas para encontrar la mejor resulta computacionalmente inviable. Una solución sencilla sería asignar a cada diente la posición que tuviera el menor coste de forma independiente, sin considerar las asignaciones del resto de dientes. Sin embargo, este procedimiento puede provocar que dos dientes seleccionen la misma posición, como se muestra en la Tabla~\ref{tab:ejemplo-asignacion}. Incluso si se resolviera el conflicto asignando primero el diente A a la posición 35 y después el diente B a la 36, el coste total sería de 11, frente al coste mínimo de 4 que se obtiene con la asignación global óptima. Esto se debe a que una asignación ligeramente más costosa para un diente puede permitir reducir considerablemente el coste de otro. Este problema afecta a los métodos que numeran cada diente de forma independiente, como TSegNet \cite{cuiTSegNetEfficientAccurate2021} o el método N1 de este trabajo (Sección~\ref{subsec:metodos-numeracion}), y justifica la necesidad de utilizar un procedimiento de asignación global.
+
+\begin{table}[htbp]
+    \centering
+    \begin{tabular}{lcc}
+         \hline
+         & \textbf{Posición 35} & \textbf{Posición 36} \\
+         \hline
+         Diente A & 1 & 2 \\
+         Diente B & 2 & 10 \\
+         \hline
+    \end{tabular}
+    \caption[Ejemplo de matriz de costes]{Ejemplo de una matriz de costes para asignar dos dientes, A y B, a las posiciones 35 y 36. Cada valor representa el coste de asignar un diente a una posición, de modo que cuanto menor sea, más favorable resulta la asignación. Si ambos dientes eligieran independientemente la posición de menor coste, los dos seleccionarían la posición 35, lo que produciría un conflicto. La asignación global óptima consiste en asignar el diente A a la posición 36, con un coste de 2, y el diente B a la posición 35, también con un coste de 2. De esta forma, se obtiene un coste total mínimo de 4, sin repetir posiciones.}
+    \label{tab:ejemplo-asignacion}
+\end{table}
+
+Cuando el número de dientes detectados es inferior al número de posiciones disponibles, la matriz de costes es rectangular. Por ejemplo, si se detectan 13 dientes en una arcada con 16 posiciones posibles, cada diente debe recibir una única posición, pero tres posiciones quedarán sin asignar, lo que permite representar posibles ausencias dentales. En cambio, si se detectan más dientes que posiciones disponibles, no todos pueden recibir una posición distinta, por lo que algunos deben quedar sin asignar. El tratamiento de estos casos en el método N3 se describe en la Sección~\ref{subsec:metodos-numeracion}.
+
+El método húngaro es un algoritmo que permite resolver el problema de asignación encontrando una combinación de coste total mínimo sin necesidad de probar todas las posibilidades \cite{kuhnHungarianMethodAssignment1955}. Su funcionamiento se basa en restar a cada fila y a cada columna su valor mínimo, de forma que aparezcan ceros en las asignaciones relativamente más baratas. En el caso de una matriz cuadrada, estas operaciones no modifican cuál es la asignación óptima, porque cada asignación completa utiliza exactamente un elemento de cada fila y de cada columna. Cuando la matriz es rectangular, puede completarse con filas ficticias de coste nulo hasta hacerla cuadrada, de modo que las posiciones asignadas a estas filas corresponden a las que quedan vacantes. A continuación, el algoritmo busca una combinación de ceros que permita asignar cada elemento a una posición diferente y, si no es posible completar la asignación, ajusta la matriz hasta encontrar una solución óptima. Las implementaciones habituales tienen un coste computacional $O(n^3)$, por lo que su aplicación a matrices de 16 columnas resulta poco costosa.
+
+El método húngaro garantiza que la asignación obtenida tenga el menor coste total posible según la matriz de costes utilizada. Además, las restricciones impiden que dos dientes reciban la misma posición y permiten mantener posiciones sin asignar cuando hay menos dientes detectados que posiciones disponibles. Sin embargo, esto no garantiza que las etiquetas asignadas sean anatómicamente correctas, ya que el resultado depende de cómo se hayan definido los costes y de que los dientes se hayan detectado adecuadamente. Por tanto, aunque el procedimiento asegura la coherencia de la asignación en cuanto a la ausencia de etiquetas duplicadas, su capacidad para identificar correctamente los dientes y las posiciones vacantes deberá comprobarse mediante la evaluación experimental presentada en el Capítulo~\ref{cap:experimentacion}.
 
 \section{Métricas de evaluación}
 \label{sec:metricas}
