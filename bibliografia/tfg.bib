@@ -332,19 +332,16 @@
   file = {/home/joaquin/Zotero/storage/FFDN3HC3/Qi et al. - 2017 - PointNet++ Deep Hierarchical Feature Learning on Point Sets in a Metric Space.pdf;/home/joaquin/Zotero/storage/BV4AIUJI/1706.html}
 }
 
-@misc{qiPointNetDeepLearning2017,
+@inproceedings{qiPointNetDeepLearning2017,
   title = {{{PointNet}}: {{Deep Learning}} on {{Point Sets}} for {{3D Classification}} and {{Segmentation}}},
   shorttitle = {{{PointNet}}},
+  booktitle = {{{IEEE Conference}} on {{Computer Vision}} and {{Pattern Recognition}} ({{CVPR}})},
   author = {Qi, Charles R. and Su, Hao and Mo, Kaichun and Guibas, Leonidas J.},
   year = 2017,
-  number = {arXiv:1612.00593},
-  eprint = {1612.00593},
-  primaryclass = {cs.CV},
-  publisher = {arXiv},
-  doi = {10.48550/arXiv.1612.00593},
+  pages = {77--85},
+  doi = {10.1109/CVPR.2017.16},
   urldate = {2026-11-29},
   abstract = {Point cloud is an important type of geometric data structure. Due to its irregular format, most researchers transform such data to regular 3D voxel grids or collections of images. This, however, renders data unnecessarily voluminous and causes issues. In this paper, we design a novel type of neural network that directly consumes point clouds and well respects the permutation invariance of points in the input. Our network, named PointNet, provides a unified architecture for applications ranging from object classification, part segmentation, to scene semantic parsing. Though simple, PointNet is highly efficient and effective. Empirically, it shows strong performance on par or even better than state of the art. Theoretically, we provide analysis towards understanding of what the network has learnt and why the network is robust with respect to input perturbation and corruption.},
-  archiveprefix = {arXiv},
   keywords = {Computer Science - Computer Vision and Pattern Recognition},
   file = {/home/joaquin/Zotero/storage/KIAST4I3/Qi et al. - 2017 - PointNet Deep Learning on Point Sets for 3D Classification and Segmentation.pdf;/home/joaquin/Zotero/storage/G7F565HU/1612.html}
 }
@@ -377,4 +374,31 @@
   urldate = {2026-11-17},
   langid = {english},
   file = {/home/joaquin/Zotero/storage/ZR867BCC/1-s2.0-S0002817714628804-main.pdf}
+}
+
+@article{wangDynamicGraphCNN2019,
+  title = {Dynamic {{Graph CNN}} for {{Learning}} on {{Point Clouds}}},
+  author = {Wang, Yue and Sun, Yongbin and Liu, Ziwei and Sarma, Sanjay E. and Bronstein, Michael M. and Solomon, Justin M.},
+  year = 2019,
+  journal = {ACM Transactions on Graphics},
+  volume = {38},
+  number = {5},
+  pages = {1--12},
+  issn = {0730-0301, 1557-7368},
+  doi = {10.1145/3326362},
+  urldate = {2026-11-29},
+  abstract = {Point clouds provide a flexible geometric representation suitable for countless applications in computer graphics; they also comprise the raw output of most 3D data acquisition devices. While hand-designed features on point clouds have long been proposed in graphics and vision, however, the recent overwhelming success of convolutional neural networks (CNNs) for image analysis suggests the value of adapting insight from CNN to the point cloud world. Point clouds inherently lack topological information, so designing a model to recover topology can enrich the representation power of point clouds. To this end, we propose a new neural network module dubbed               EdgeConv               suitable for CNN-based high-level tasks on point clouds, including classification and segmentation. EdgeConv acts on graphs dynamically computed in each layer of the network. It is differentiable and can be plugged into existing architectures. Compared to existing modules operating in extrinsic space or treating each point independently, EdgeConv has several appealing properties: It incorporates local neighborhood information; it can be stacked applied to learn global shape properties; and in multi-layer systems affinity in feature space captures semantic characteristics over potentially long distances in the original embedding. We show the performance of our model on standard benchmarks, including ModelNet40, ShapeNetPart, and S3DIS.},
+  langid = {english},
+  file = {/home/joaquin/Zotero/storage/SZQYDPUT/Wang et al. - 2019 - Dynamic Graph CNN for Learning on Point Clouds.pdf}
+}
+
+@inproceedings{zhaoPointTransformer2021,
+  title = {Point {{Transformer}}},
+  booktitle = {{{IEEE}}/{{CVF International Conference}} on {{Computer Vision}} ({{ICCV}})},
+  author = {Zhao, Hengshuang and Jiang, Li and Jia, Jiaya and Torr, Philip and Koltun, Vladlen},
+  year = 2021,
+  pages = {16239--16248},
+  doi = {10.1109/ICCV48922.2021.01595},
+  urldate = {2026-11-29},
+  isbn = {978-1-6654-2812-5}
 }
