@@ -16,7 +16,44 @@ En esta sección se describirán las principales representaciones de datos tridi
 \section{Aprendizaje profundo sobre datos tridimensionales}
 \label{sec:aprendizaje-3d}
 
-En esta sección se abordarán las principales arquitecturas de aprendizaje profundo diseñadas para procesar datos tridimensionales. Dado que las redes convolucionales convencionales requieren una estructura regular con posiciones de vecindad fijas, no pueden aplicarse directamente a nubes de puntos, cuya disposición carece de un orden establecido. Se describirán arquitecturas como PointNet, PointNet++ y DGCNN (\textit{Dynamic Graph Convolutional Neural Network}), así como los modelos basados en \textit{transformers} para nubes de puntos, prestando especial atención a sus diferencias en el tratamiento de la información geométrica y las relaciones de vecindad. Estos fundamentos permitirán comprender las arquitecturas empleadas en los métodos de segmentación dental que se analizarán en el Capítulo~\ref{cap:estado-arte}.
+Las redes neuronales convolucionales convencionales están diseñadas para procesar datos organizados en estructuras regulares, como las imágenes, donde cada píxel ocupa una posición definida dentro de una rejilla. Sin embargo, las nubes de puntos presentan una distribución irregular en el espacio tridimensional y carecen de un orden fijo, por lo que estas convoluciones no pueden aplicarse directamente. Además, una red que procese nubes de puntos debe tener en cuenta que el orden en el que se proporcionan los puntos no modifica su geometría. Para tareas de clasificación global, esto requiere invarianza frente a permutaciones, es decir, que el resultado no cambie al reordenar los puntos. En cambio, para la segmentación se necesita equivarianza frente a permutaciones: si se modifica el orden de entrada, las predicciones deben reorganizarse de la misma manera, manteniendo la etiqueta correspondiente a cada punto.
+
+PointNet fue una de las primeras arquitecturas diseñadas para procesar directamente nubes de puntos sin convertirlas en representaciones regulares \cite{qiPointNetDeepLearning2017}. Su funcionamiento consiste en aplicar una misma red neuronal a cada punto de forma independiente, obteniendo un vector de características para cada uno. Posteriormente, utiliza una operación de máximo (\textit{max pooling}) para combinar estas características en una representación global de la nube:
+
+\begin{equation}
+    \mathbf{h} = \max_{i=1, \ldots, N} \phi(\mathbf{p}_i),
+    \label{eq:pointnet}
+\end{equation}
+
+donde $\mathbf{p}_i$ representa las coordenadas del punto $i$, $\phi$ es la transformación compartida que extrae sus características y el máximo se calcula de forma independiente para cada componente del vector. Esta operación es invariante frente a permutaciones, puesto que el resultado no depende del orden de los puntos. No obstante, PointNet presenta limitaciones para representar las relaciones geométricas locales, ya que el procesamiento inicial de cada punto no considera directamente la información de sus vecinos. Esta dificultad motivó el desarrollo de PointNet++, que incorpora un procesamiento jerárquico de regiones locales \cite{qiPointNetDeepHierarchical2017}.
+
+PointNet++ organiza la extracción de características mediante niveles de \textit{set abstraction}, cada uno compuesto por tres operaciones principales \cite{qiPointNetDeepHierarchical2017}. En primer lugar, el muestreo (\textit{sampling}) selecciona un conjunto reducido de puntos mediante \textit{farthest point sampling} (FPS), que elige progresivamente puntos alejados de los ya seleccionados para favorecer una cobertura uniforme de la nube. A continuación, la agrupación (\textit{grouping}) identifica los vecinos situados dentro de un radio determinado alrededor de cada punto seleccionado y expresa sus coordenadas respecto a dicho punto, de modo que cada región se describe con independencia de su posición en la nube. Finalmente, una operación de tipo PointNet procesa las características de cada grupo y obtiene una representación de la región correspondiente. Al encadenar varios niveles, disminuye progresivamente el número de puntos mientras aumenta el tamaño de las regiones analizadas, de modo que la red puede aprender desde características geométricas locales hasta información más general de la estructura dental. La configuración concreta utilizada en este trabajo, incluyendo el número de puntos y los radios de agrupamiento de cada nivel, se presenta en la Sección~\ref{sec:exp-configuracion}.
+
+Para realizar la segmentación, PointNet++ necesita recuperar una representación para cada punto de la nube original. Esto se consigue mediante los módulos de \textit{feature propagation}, que interpolan las características aprendidas en los niveles de menor resolución hacia los puntos de los niveles anteriores y las combinan con información conservada mediante conexiones entre niveles \cite{qiPointNetDeepHierarchical2017}. Las características de cada punto $\mathbf{x}$ se obtienen como una media de las de sus $k$ vecinos más cercanos del nivel anterior, ponderada por el inverso del cuadrado de la distancia:
+
+\begin{equation}
+    \mathbf{f}(\mathbf{x}) = \frac{\sum_{j=1}^{k} w_j(\mathbf{x})\, \mathbf{f}_j}{\sum_{j=1}^{k} w_j(\mathbf{x})},
+    \qquad
+    w_j(\mathbf{x}) = \frac{1}{d(\mathbf{x}, \mathbf{x}_j)^2},
+    \label{eq:interpolacion}
+\end{equation}
+
+donde $\mathbf{f}_j$ son las características del vecino $\mathbf{x}_j$ y $d$ es la distancia euclídea. En este trabajo se utilizan $k = 3$ vecinos, el valor propuesto en PointNet++.
+
+De esta manera, se recuperan las características individuales de los puntos sin perder la información geométrica obtenida durante el procesamiento jerárquico. En la arquitectura utilizada en este trabajo, la red proporciona 33 puntuaciones por punto, correspondientes a la encía y a las 32 posiciones FDI, que se transforman en probabilidades mediante la función \textit{softmax}, mientras que el entrenamiento utiliza entropía cruzada, que penaliza la asignación de una probabilidad baja a la clase correcta. Para $N$ puntos y $C$ clases, la pérdida media se expresa como:
+
+\begin{equation}
+    \mathcal{L} = -\frac{1}{N}\sum_{i=1}^{N}
+    \log\left(
+        \frac{e^{z_{i, y_i}}}
+        {\sum_{c=1}^{C}e^{z_{i,c}}}
+    \right),
+    \label{eq:entropia-cruzada}
+\end{equation}
+
+donde $z_{i,c}$ es la puntuación de la clase $c$ para el punto $i$ e $y_i$ representa su clase de referencia. Las probabilidades obtenidas también resultan relevantes para la numeración dental: una vez identificadas las instancias de los dientes, pueden agruparse las probabilidades de sus puntos para construir el término de clasificación de la matriz de costes del método N3, basado en el logaritmo negativo de la probabilidad asignada a cada posición FDI, como se describe en la Sección~\ref{subsec:metodos-numeracion}.
+
+Existen otras arquitecturas que abordan el procesamiento de nubes de puntos mediante estrategias diferentes. DGCNN (\textit{Dynamic Graph Convolutional Neural Network}) construye grafos de vecinos y utiliza la operación \textit{EdgeConv} para aprender relaciones entre puntos, actualizando las conexiones del grafo a partir de las características obtenidas en distintas capas \cite{wangDynamicGraphCNN2019}. Por su parte, los modelos basados en \textit{transformers}, como Point Transformer, emplean mecanismos de atención para ponderar la información de los puntos vecinos según sus características y relaciones espaciales \cite{zhaoPointTransformer2021}. Point Transformer mantiene la estructura jerárquica de PointNet++, con FPS y vecindarios locales, pero sustituye la operación de máximo por una atención calculada entre los $k$ vecinos más cercanos de cada punto. Esta arquitectura es la base de CGIP, el método ganador del reto 3DTeethSeg \cite{ben-hamadou3DTeethSeg223DTeeth2023}. Estas alternativas ofrecen distintas formas de representar las relaciones geométricas, aunque también introducen diferencias en la arquitectura y el coste computacional. En este trabajo se utiliza PointNet++, que también se emplea como método de comparación en trabajos de segmentación dental como TSegNet \cite{cuiTSegNetEfficientAccurate2021} y DArch \cite{qiuDArchDentalArch2022}. Su aplicación concreta en el sistema propuesto y los motivos de su elección se describen en la Sección~\ref{subsec:metodo-segmentacion}.
 
 \section{El problema de asignación}
 \label{sec:asignacion}
