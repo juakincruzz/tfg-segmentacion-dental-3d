@@ -8,9 +8,10 @@ al final de cada época utilizando val.txt.
 
 Guarda en el directorio de salida:
     mejor.pt:       pesos del modelo con mayor mIoU de validación sin terceros molares.
-    registro.csv:   pérdida, exactitud, mIoU, learning rate, tiempo y
-                    memoria de GPU de cada época.
+    registro.csv:   pérdida de entrenamiento y de validación, exactitud, mIoU,
+                    learning rate, tiempo y memoria de GPU de cada época.
     iou_mejor.csv:  IoU de cada clase del mejor modelo.
+    confusion_mejor.csv: matriz de confusión del mejor modelo, en número de puntos.
 
 La pérdida utilizada es cross_entropy sin pesos por clase.
 
@@ -42,6 +43,30 @@ TERCEROS_MOLARES = [
     for clase, fdi in enumerate(FDI_SUPERIOR + FDI_INFERIOR, start = 1)
     if fdi % 10 == 8
 ]
+
+class GiroVertical:
+    """Gira un escaneo un ángulo aleatorio alrededor del eje vertical (Z).
+    
+    El ángulo es uniforme entre -grados y +grados. Es una rotación, nunca un 
+    reflejo: reflejar la malla intercambiaría los cuadrantes FDI.
+    """
+    def __init__(self, grados):
+        self.grados = grados
+
+    def __call__(self, data):
+        angulo = math.radians((2 * torch.rand(1).item() - 1) * self.grados)
+        coseno, seno = math.cos(angulo), math.sin(angulo)
+
+        rotacion = torch.tensor([
+            [coseno, -seno, 0.0],
+            [seno, coseno, 0.0],
+            [0.0, 0.0, 1.0]
+        ], dtype = data.pos.dtype)
+
+        data.pos = data.pos @ rotacion.T
+
+        return data
+
 
 def matriz_confusion(pred, y, n_clases = N_CLASES):
     """Calcula la matriz de confusión.
@@ -159,12 +184,15 @@ def entrenar_epoca(modelo, loader, optimizador, dispositivo):
 
 @torch.no_grad()
 def evaluar(modelo, loader, dispositivo):
-    """Evalúa el modelo acumulando la matriz de confusión."""
+    """Devuelve la pérdida media por punto y la matriz de confusión."""
     modelo.eval()
+
+    perdida_acumulada = 0.0
+    puntos_totales = 0
 
     confusion = torch.zeros(
         (N_CLASES, N_CLASES), 
-        dtype = torch.long, 
+        dtype = torch.int64,
         device = dispositivo
     )
 
@@ -175,10 +203,29 @@ def evaluar(modelo, loader, dispositivo):
         salida = modelo(batch)
         pred = salida.argmax(dim = 1)
 
+        # Misma pérdida que en el entrenamiento, ponderada por los puntos.
+        n_puntos = batch.y.numel()
+
+        perdida_acumulada += F.cross_entropy(salida, batch.y).item() * n_puntos
+        puntos_totales += n_puntos
+
         # Acumular la matriz de confusión del lote.
         confusion += matriz_confusion(pred, batch.y)
 
-    return metricas(confusion)
+    return perdida_acumulada / puntos_totales, confusion
+
+
+def guardar_confusion(confusion, ruta):
+    """Guarda la matriz de confusión (filas: reales, columnas: predichas)."""
+    etiquetas = ["encia"] + [str(fdi) for fdi in FDI_SUPERIOR + FDI_INFERIOR]
+
+    with ruta.open("w", encoding = "utf-8", newline = "") as fichero:
+        escritor = csv.writer(fichero)
+
+        escritor.writerow(["real"] + etiquetas)
+
+        for etiqueta, fila in zip(etiquetas, confusion.tolist()):
+            escritor.writerow([etiqueta] + fila)
 
 
 def guardar_iou(iou, ruta):
@@ -231,6 +278,14 @@ if __name__ == "__main__":
     )
 
     parser.add_argument(
+        "--step-size", type = int, default = 10, help = "épocas entre reducciones de la tasa de aprendizaje"
+    )
+
+    parser.add_argument(
+        "--giros", type = float, default = 0.0, help = "giro máximo en grados alrededor del eje vertical al entrenar (0: sin giros)"
+    )
+
+    parser.add_argument(
         "--salida", type = Path, default = Path("runs/pointnet2_propio"), 
         help = "directorio donde guardar los resultados"
     )
@@ -250,6 +305,10 @@ if __name__ == "__main__":
     if args.batch_size < 1: parser.error("--batch-size debe ser positivo")
 
     if args.lr <= 0: parser.error("--lr debe ser positivo")
+
+    if args.step_size < 1: parser.error("--step-size debe ser positivo")
+
+    if not 0 <= args.giros <= 180: parser.error("--giros debe estar entre 0 y 180")
 
     # ------------------------------------------------------------
     # 1. Configuración
@@ -278,6 +337,7 @@ if __name__ == "__main__":
     print(f"Épocas: {args.epocas}")
     print(f"Batch size: {args.batch_size}")
     print(f"Learning rate: {args.lr}")
+    print(f"Step size: {args.step_size} | Giros: hasta {args.giros} grados")
 
     # ------------------------------------------------------------
     # 2. Cargar los datasets
@@ -285,7 +345,8 @@ if __name__ == "__main__":
 
     train_dataset = EscaneosProcesados(
         args.splits / "train.txt",
-        args.procesado
+        args.procesado,
+        transform = GiroVertical(args.giros) if args.giros > 0 else None
     )
 
     val_dataset = EscaneosProcesados(
@@ -338,10 +399,10 @@ if __name__ == "__main__":
         lr = args.lr
     )
 
-    # Reducir el learning rate a la mitad cada 10 épocas.
+    # Reducir el learning rate a la mitad cada step_size épocas.
     planificador = torch.optim.lr_scheduler.StepLR(
         optimizador,
-        step_size = 10,
+        step_size = args.step_size,
         gamma = 0.5
     )
 
@@ -358,10 +419,12 @@ if __name__ == "__main__":
     ruta_registro = args.salida / "registro.csv"
     ruta_mejor = args.salida / "mejor.pt"
     ruta_iou = args.salida / "iou_mejor.csv"
+    ruta_confusion = args.salida / "confusion_mejor.csv"
 
     columnas = [
         "epoca", 
         "perdida_train",
+        "perdida_val",
         "exactitud_val",
         "miou_val",
         "miou_val_sin_3m",
@@ -402,10 +465,12 @@ if __name__ == "__main__":
             modelo, train_loader, optimizador, dispositivo
         )
 
-        # Evaluación en validación.
-        exactitud_val, iou_val, miou_val, miou_sin_terceros = evaluar(
+        perdida_val, confusion_val = evaluar(
             modelo, val_loader, dispositivo
         )
+
+        # Evaluación en validación.
+        exactitud_val, iou_val, miou_val, miou_sin_terceros = metricas(confusion_val)
 
         # Sincronizar para medir correctamente el tiempo.
         if dispositivo.type == "cuda":
@@ -434,6 +499,7 @@ if __name__ == "__main__":
             torch.save(modelo.state_dict(), ruta_mejor)
 
             guardar_iou(mejor_iou, ruta_iou)
+            guardar_confusion(confusion_val, ruta_confusion)
 
         # ------------------------------------------------------------
         # 7. Registrar la época
@@ -445,6 +511,7 @@ if __name__ == "__main__":
             escritor.writerow([
                 epoca,
                 f"{perdida_train:.6f}",
+                f"{perdida_val:.6f}",
                 f"{exactitud_val:.6f}",
                 f"{miou_val:.6f}",
                 f"{miou_sin_terceros:.6f}",
@@ -465,6 +532,7 @@ if __name__ == "__main__":
         mensaje = (
             f"Época {epoca}/{args.epocas} | "
             f"Loss: {perdida_train:.4f} | "
+            f"Loss val: {perdida_val:.4f} | "
             f"Acc val: {exactitud_val:.4f} | "
             f"mIoU val: {miou_val:.4f} | "
             f"mIoU sin 3M: {miou_sin_terceros:.4f} | "
@@ -491,6 +559,7 @@ if __name__ == "__main__":
     print(f"Modelo guardado en: {ruta_mejor}")
     print(f"Registro guardado en: {ruta_registro}")
     print(f"IoU por clase guardado en: {ruta_iou}")
+    print(f"Matriz de confusión guardada en: {ruta_confusion}")
 
     if mejor_iou is not None:
         print("\n=== IoU POR CLASE DEL MEJOR MODELO ===")
