@@ -102,44 +102,44 @@ def dibujar(registros, ruta_salida):
             f"(pérdida = {perdida_val[i_sel]:.4f}, mIoU = {mious[i_sel]:.4f})"
         )
 
-        ax_train.set_title("Entrenamiento", fontsize = 11)
-        ax_val.set_title("Validación", fontsize = 11)
-        ax_train.set_ylabel("Pérdida (escala logarítmica)")
+    ax_train.set_title("Entrenamiento", fontsize = 11)
+    ax_val.set_title("Validación", fontsize = 11)
+    ax_train.set_ylabel("Pérdida (escala logarítmica)")
 
-        # Leyenda de los splits y leyenda de las marcas.
-        ax_train.legend(frameon = False, loc = "upper right")
+    # Leyenda de los splits y leyenda de las marcas.
+    ax_train.legend(frameon = False, loc = "upper right")
 
-        marcas = [
-            Line2D([], [], marker = m, linestyle = "", markersize = 6.5,
-                   markerfacecolor = '#bbbbbb', markeredgecolor = 'black', label = t)
-            for m, t in (("o", "Menor pérdida"), ("D", "Modelo seleccionado"))
-        ]
-        ax_val.legend(handles = marcas, frameon = False, loc = "upper right")
+    marcas = [
+        Line2D([], [], marker = m, linestyle = "", markersize = 6.5,
+                markerfacecolor = '#bbbbbb', markeredgecolor = 'black', label = t)
+        for m, t in (("o", "Menor pérdida"), ("D", "Modelo seleccionado"))
+    ]
+    ax_val.legend(handles = marcas, frameon = False, loc = "upper right")
 
-        # Formato común de los dos paneles.
-        ax_train.set_yscale("log")
+    # Formato común de los dos paneles.
+    ax_train.set_yscale("log")
 
-        for ax in (ax_train, ax_val):
-            ax.set_xlabel("Época")
-            ax.spines[["top", "right"]].set_visible(False)
-            ax.grid(axis = "y", color = "#e0e0e0", linewidth = 0.8)
-            ax.yaxis.set_major_locator(FixedLocator([0.05, 0.1, 0.2, 0.5, 1, 2]))
-            ax.yaxis.set_minor_locator(NullLocator())
-            ax.yaxis.set_major_formatter(
-                FuncFormatter(lambda v, _: f"{v:g}".replace(".", ","))
-            )
-            ax.tick_params(labelleft = True)
-            ax.set_axisbelow(True)
+    for ax in (ax_train, ax_val):
+        ax.set_xlabel("Época")
+        ax.spines[["top", "right"]].set_visible(False)
+        ax.grid(axis = "y", color = "#e0e0e0", linewidth = 0.8)
+        ax.yaxis.set_major_locator(FixedLocator([0.05, 0.1, 0.2, 0.5, 1, 2]))
+        ax.yaxis.set_minor_locator(NullLocator())
+        ax.yaxis.set_major_formatter(
+            FuncFormatter(lambda v, _: f"{v:g}".replace(".", ","))
+        )
+        ax.tick_params(labelleft = True)
+        ax.set_axisbelow(True)
 
-        fig.tight_layout()
+    fig.tight_layout()
 
-        # Guardar como PDF vectorial o PNG de alta resolución.
-        ruta_salida = Path(ruta_salida)
-        ruta_salida.parent.mkdir(parents = True, exist_ok = True)
-        fig.savefig(ruta_salida, dpi = 200, bbox_inches = "tight")
-        plt.close(fig)
+    # Guardar como PDF vectorial o PNG de alta resolución.
+    ruta_salida = Path(ruta_salida)
+    ruta_salida.parent.mkdir(parents = True, exist_ok = True)
+    fig.savefig(ruta_salida, dpi = 200, bbox_inches = "tight")
+    plt.close(fig)
 
-        print(f"Figura guardada en {ruta_salida}")
+    print(f"Figura guardada en {ruta_salida}")
 
 def main():
     parser = argparse.ArgumentParser(description = __doc__.splitlines()[0])
