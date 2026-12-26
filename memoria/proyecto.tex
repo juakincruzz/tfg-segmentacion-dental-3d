@@ -1,8 +1,9 @@
-\documentclass[a4paper,11pt,openany, oneside]{book}
+\documentclass[a4paper,11pt,openany,oneside]{book}
 %\documentclass[a4paper,twoside,11pt,titlepage]{book}
 \usepackage{listings}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
+\usepackage{amsmath, amssymb}
 \usepackage[spanish,es-tabla]{babel}
 
 % \usepackage[style=list, number=none]{glossary} %
@@ -86,9 +87,9 @@ Telecomunicación\xspace}
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[LO]{\leftmark}
-\fancyhead[RE]{\rightmark}
-\fancyhead[RO,LE]{\textbf{\thepage}}
+% Cabeceras para documento \texttt{oneside}
+\fancyhead[L]{\leftmark}
+\fancyhead[R]{\textbf{\thepage}}
 \renewcommand{\chaptermark}[1]{\markboth{\textbf{#1}}{}}
 \renewcommand{\sectionmark}[1]{\markright{\textbf{\thesection. #1}}}
 
@@ -217,6 +218,7 @@ pdfproducer = {pdflatex}
     \acro{MICCAI}{\textit{Medical Image Computing and Computer Assisted Intervention}}
     \acro{mIoU}{Media de la intersección sobre la unión (\textit{mean Intersection over Union})}
     \acro{OE}{Objetivo específico}
+    \acro{OMS}{Organización Mundial de la Salud}
     \acro{OPT}{Ortopantomografía}
     \acro{TIR}{\textit{Teeth Identification Rate}}
     \acro{TLA}{\textit{Teeth Localization Accuracy}}
