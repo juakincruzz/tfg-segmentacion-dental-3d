@@ -10,6 +10,13 @@ Para el desarrollo de este trabajo se utilizó Teeth3DS, un conjunto de datos p�
 
 El análisis del conjunto identificó 449 pacientes sin ausencias dentales, 110 con una ausencia y 341 con dos o más, excluyendo los terceros molares del recuento. Entre los pacientes con dos o más ausencias, el valor más frecuente fue cuatro, con 103 pacientes. Este patrón podría estar relacionado con la falta de erupción de los segundos molares, ya que alrededor del 70\,\% de los pacientes del conjunto tiene menos de 16 años. Además, todos los escaneos proceden de pacientes que requerían tratamiento ortodóntico o protésico, a partes iguales \cite{ben-hamadou3DTeethSeg223DTeeth2023}, por lo que el conjunto no representa necesariamente a la población adulta de los contextos forenses. Finalmente, se detectaron 12 escaneos (0{,}7\,\%) con etiquetas FDI duplicadas, cuyo tratamiento se abordará en la Sección~\ref{sec:preprocesado}. La distribución del número de dientes presentes se muestra en la Figura~\ref{fig:histograma-dientes}.
 
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.75\textwidth]{imagenes/histograma_dientes.png}
+    \caption[Número de dientes por escaneo]{Número de dientes presentes por escaneo en los 1.800 escaneos de Teeth3DS, correspondientes a 900 pacientes.}
+    \label{fig:histograma-dientes}
+\end{figure}
+
 \section{Preprocesado}
 \label{sec:preprocesado}
 
@@ -63,7 +70,58 @@ En cuanto a la estrategia de validación, se empleó una división fija (\textit
 \section{Métodos comparados}
 \label{sec:metodos}
 
-El sistema propuesto se estructurará en dos etapas: segmentación y numeración dental. En la primera se utilizará una única red de segmentación (S1), cuyos resultados servirán como entrada común para los tres métodos de numeración comparados: asignación independiente (N1), ordenación por la curva de la arcada (N2) y asignación mediante el método húngaro (N3). Esta configuración permitirá atribuir las diferencias observadas a las estrategias de numeración, manteniendo constante la segmentación. Asimismo, se realizará un estudio de ablación del método N3, evaluando por separado los términos de clasificación y posición de la función de coste, así como su combinación, con el fin de determinar la contribución de cada componente. Por último, cada método se presenta mediante una ficha que recoge su entrada, salida, funcionamiento, ventajas, inconvenientes y justificación de su inclusión.
+El sistema propuesto se estructurará en dos etapas: segmentación y numeración dental. En la primera se utilizará una única red de segmentación (S1), cuyos resultados servirán como entrada común para los tres métodos de numeración comparados: asignación independiente (N1), ordenación por la curva de la arcada (N2) y asignación mediante el método húngaro (N3), como resume la Figura~\ref{fig:diagrama-sistema}. Esta configuración permitirá atribuir las diferencias observadas a las estrategias de numeración, manteniendo constante la segmentación. Asimismo, se realizará un estudio de ablación del método N3, evaluando por separado los términos de clasificación y posición de la función de coste, así como su combinación, con el fin de determinar la contribución de cada componente. Por último, cada método se presenta mediante una ficha que recoge su entrada, salida, funcionamiento, ventajas, inconvenientes y justificación de su inclusión.
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[
+        node distance=6mm and 7mm,
+        caja/.style={draw, rounded corners=2pt, align=center, font=\small,
+                     minimum height=16mm, text width=25mm, fill=white},
+        alt/.style={draw, rounded corners=2pt, align=center, font=\footnotesize,
+                    minimum height=9mm, text width=30mm, fill=white},
+        flecha/.style={-{Stealth[length=2mm]}, thick},
+        etapa/.style={draw=gray!60, dashed, rounded corners=4pt, inner sep=3mm},
+        titulo/.style={font=\footnotesize\bfseries, text=gray!70!black}
+    ]
+        % Entrada y preprocesado
+        \node[caja] (ios) {\textbf{IOS 3D}\\[1mm]\footnotesize malla de\\ $\sim$76.000 vértices};
+        \node[caja, right=of ios] (pre) {\textbf{Preprocesado}\\[1mm]\footnotesize FPS a 16.000\\ puntos y\\ normalización};
+
+        % Etapa 1: segmentación (S1)
+        \node[caja, right=of pre] (red) {\textbf{PointNet++}\\[1mm]\footnotesize por punto:\\ probabilidad FDI\\ y desplazamiento};
+        \node[caja, right=of red] (dbscan) {\textbf{DBSCAN}\\[1mm]\footnotesize sobre los puntos\\ desplazados\\ $\rightarrow$ instancias};
+
+        % Etapa 2: numeración (alternativas comparadas)
+        \node[alt, right=14mm of dbscan] (n2) {\textbf{N2}: orden según\\ la curva de la arcada};
+        \node[alt, above=3mm of n2] (n1) {\textbf{N1}: \textit{argmax}\\ por diente};
+        \node[alt, below=3mm of n2, fill=blue!12, very thick] (n3) {\textbf{N3}: mapa fijo\\ + método húngaro};
+
+        % Salida
+        \node[caja, right=14mm of n2] (out) {\textbf{Malla numerada}\\[1mm]\footnotesize dientes en FDI\\ y posiciones\\ vacías};
+
+        % Flechas
+        \draw[flecha] (ios) -- (pre);
+        \draw[flecha] (pre) -- (red);
+        \draw[flecha] (red) -- (dbscan);
+        \foreach \n in {n1, n2, n3} {
+            \draw[flecha] (dbscan.east) -- (\n.west);
+            \draw[flecha] (\n.east) -- (out.west);
+        }
+
+        % Recuadros de las etapas
+        \begin{scope}[on background layer]
+            \node[etapa, fit=(red)(dbscan)(n1.north -| red.west)(n3.south -| red.west),
+                  label={[titulo]above:Etapa 1: segmentación (S1)}] {};
+            \node[etapa, fit=(n1)(n3),
+                  label={[titulo]above:Etapa 2: numeración}] {};
+        \end{scope}
+    \end{tikzpicture}%
+    }
+    \caption[Diagrama general del sistema]{Diagrama general del sistema. La etapa de segmentación (S1) es común a los tres métodos de numeración que se comparan: N1 y N2 sirven como referencia y N3, resaltado, es la propuesta de este trabajo.}
+    \label{fig:diagrama-sistema}
+\end{figure}
 
 \subsection{Segmentación}
 \label{subsec:metodo-segmentacion}

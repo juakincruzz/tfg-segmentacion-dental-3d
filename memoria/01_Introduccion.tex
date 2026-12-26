@@ -25,14 +25,9 @@ Un Trabajo Fin de Grado anterior, supervisado por los mismos tutores que el pres
 
 Aparte de los \textit{brackets}, el IOS 3D presenta otras dificultades propias. En la malla, no hay un límite geométrico bien definido que separe el diente de la encía, ya que forman una superficie continua, por lo que delimitar cada diente resulta complicado \cite{cuiTSegNetEfficientAccurate2021}. Cuando los dientes están apiñados, las divisiones entre dientes adyacentes no son evidentes, por lo que dos dientes cercanos pueden confundirse como uno solo \cite{ben-hamadou3DTeethSeg223DTeeth2023}.
 
-La falta de dientes presenta un problema diferente, relacionado con la numeración. En el sistema de notación FDI, cada número está vinculado a una ubicación específica en la arcada, por lo que si un diente está ausente, su número no se cambia: si el segundo premolar (35) no está, el diente adyacente al primer premolar continúa siendo el primer molar (36). Si se utilizara un método que numerara los dientes según su secuencia de aparición, el primer molar recibiría el número 35, y a partir de ahí se desplazaría la numeración de todos los dientes siguientes. Esta situación no es inusual. En los 1.800 escaneos de Teeth3DS, el conjunto de datos público utilizado en este trabajo (Sección~\ref{sec:datos}), únicamente un 3{,}2\,\% muestra la arcada completa de 16 dientes, y el 38{,}8\,\% presenta al menos una ausencia aun sin contar los terceros molares (Figura~\ref{fig:histograma-dientes}).
+La falta de dientes presenta un problema diferente, relacionado con la numeración. En el sistema de notación FDI, cada número está vinculado a una ubicación específica en la arcada, por lo que si un diente está ausente, su número no se cambia: si el segundo premolar (35) no está, el diente adyacente al primer premolar continúa siendo el primer molar (36). Si se utilizara un método que numerara los dientes según su secuencia de aparición, el primer molar recibiría el número 35, y a partir de ahí se desplazaría la numeración de todos los dientes siguientes. Esta situación no es inusual. En los 1.800 escaneos de Teeth3DS, el conjunto de datos público utilizado en este trabajo (Sección~\ref{sec:datos}), únicamente un 3{,}2\,\% muestra la arcada completa de 16 dientes, y el 38{,}8\,\% presenta al menos una ausencia aun sin contar los terceros molares.
 
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=0.75\textwidth]{imagenes/histograma_dientes.png}
-    \caption[Número de dientes por escaneo]{Número de dientes presentes por escaneo en los 1.800 escaneos de Teeth3DS, correspondientes a 900 pacientes.}
-    \label{fig:histograma-dientes}
-\end{figure}
+
 
 \subsection{Identificación forense y odontología clínica}
 \label{subsec:forense-clinica}
@@ -48,58 +43,9 @@ Para que esta comparación sea efectiva, es fundamental que ambos perfiles se re
 
 El problema que aborda este trabajo se compone de dos tareas. La \textbf{segmentación} implica determinar, para cada vértice de la malla, si forma parte de la encía o de un diente y, si es así, a qué diente específico pertenece, de tal forma que cada diente esté aislado de los demás. El \textbf{etiquetado} se refiere a asignar a cada diente segmentado su correspondiente número según la notación FDI. Es importante diferenciarlas debido a sus distintas complejidades: un método puede lograr separar todos los dientes con precisión y, aun así, numerarlos incorrectamente, como sucede cuando un diente está ausente y provoca un desplazamiento en la numeración. De hecho, algunos de los métodos propuestos se enfocan exclusivamente en la segmentación \cite{qiuDArchDentalArch2022}, y la evaluación del reto 3DTeethSeg, una competición internacional de segmentación y etiquetado de dientes en IOS 3D, analiza ambas tareas de manera independiente \cite{ben-hamadou3DTeethSeg223DTeeth2023}.
 
-La Figura~\ref{fig:diagrama-sistema} sintetiza el sistema propuesto. A partir del IOS 3D, representado como una malla tridimensional, una etapa inicial distingue cada diente de la encía así como de los dientes adyacentes. En una etapa posterior, se asigna a cada diente su código FDI, considerando la totalidad de la arcada, lo que facilita la identificación de las posiciones vacías. El resultado es la malla original donde cada diente está delimitado y numerado.
+El sistema propuesto se organiza en dos etapas. A partir del IOS 3D, representado como una malla tridimensional, una etapa inicial distingue cada diente de la encía así como de los dientes adyacentes. En una etapa posterior, se asigna a cada diente su código FDI, considerando la totalidad de la arcada, lo que facilita la identificación de las posiciones vacías. El resultado es la malla original donde cada diente está delimitado y numerado.
 
-\begin{figure}[htbp]
-    \centering
-    \resizebox{\textwidth}{!}{%
-    \begin{tikzpicture}[
-        node distance=6mm and 7mm,
-        caja/.style={draw, rounded corners=2pt, align=center, font=\small,
-                     minimum height=16mm, text width=25mm, fill=white},
-        alt/.style={draw, rounded corners=2pt, align=center, font=\footnotesize,
-                    minimum height=9mm, text width=30mm, fill=white},
-        flecha/.style={-{Stealth[length=2mm]}, thick},
-        etapa/.style={draw=gray!60, dashed, rounded corners=4pt, inner sep=3mm},
-        titulo/.style={font=\footnotesize\bfseries, text=gray!70!black}
-    ]
-        % Entrada y preprocesado
-        \node[caja] (ios) {\textbf{IOS 3D}\\[1mm]\footnotesize malla de\\ $\sim$76.000 vértices};
-        \node[caja, right=of ios] (pre) {\textbf{Preprocesado}\\[1mm]\footnotesize FPS a 16.000\\ puntos y\\ normalización};
 
-        % Etapa 1: segmentación (S1)
-        \node[caja, right=of pre] (red) {\textbf{PointNet++}\\[1mm]\footnotesize por punto:\\ probabilidad FDI\\ y desplazamiento};
-        \node[caja, right=of red] (dbscan) {\textbf{DBSCAN}\\[1mm]\footnotesize sobre los puntos\\ desplazados\\ $\rightarrow$ instancias};
-
-        % Etapa 2: numeración (alternativas comparadas)
-        \node[alt, right=14mm of dbscan] (n2) {\textbf{N2}: orden según\\ la curva de la arcada};
-        \node[alt, above=3mm of n2] (n1) {\textbf{N1}: \textit{argmax}\\ por diente};
-        \node[alt, below=3mm of n2, fill=blue!12, very thick] (n3) {\textbf{N3}: mapa fijo\\ + método húngaro};
-
-        % Salida
-        \node[caja, right=14mm of n2] (out) {\textbf{Malla numerada}\\[1mm]\footnotesize dientes en FDI\\ y posiciones\\ vacías};
-
-        % Flechas
-        \draw[flecha] (ios) -- (pre);
-        \draw[flecha] (pre) -- (red);
-        \draw[flecha] (red) -- (dbscan);
-        \foreach \n in {n1, n2, n3} {
-            \draw[flecha] (dbscan.east) -- (\n.west);
-            \draw[flecha] (\n.east) -- (out.west);
-        }
-
-        % Recuadros de las etapas
-        \begin{scope}[on background layer]
-            \node[etapa, fit=(red)(dbscan)(n1.north -| red.west)(n3.south -| red.west),
-                  label={[titulo]above:Etapa 1: segmentación (S1)}] {};
-            \node[etapa, fit=(n1)(n3),
-                  label={[titulo]above:Etapa 2: numeración}] {};
-        \end{scope}
-    \end{tikzpicture}%
-    }
-    \caption[Diagrama general del sistema]{Diagrama general del sistema. La etapa de segmentación (S1) es común a los tres métodos de numeración que se comparan: N1 y N2 sirven como referencia y N3, resaltado, es la propuesta de este trabajo. Los métodos se detallan en la Sección~\ref{sec:metodos}.}
-    \label{fig:diagrama-sistema}
-\end{figure}
 
 
 \subsection{Solución propuesta}
@@ -120,15 +66,7 @@ Después del tsunami en el sudeste asiático en 2004, se llevaron a cabo identif
 
 Una de las limitaciones más importantes de este método es la disponibilidad de los datos \textit{antemortem}. Las catástrofes, como incendios, inundaciones, terremotos o tsunamis, pueden dañar también las clínicas dentales y ocasionar la pérdida de registros y antecedentes odontológicos \cite{forrestForensicOdontologyDVI2019}. En cambio, los archivos digitales ofrecen beneficios significativos, ya que pueden ser copiados, guardados en diferentes ubicaciones y enviados sin pérdida de calidad en la información \cite{forrestForensicOdontologyDVI2019}. Por tanto, un IOS 3D guardado en formato digital puede seguir estando accesible para futuras identificaciones, incluso si la infraestructura física donde se obtuvo ha sido destruida.
 
-La implementación cada vez más frecuente de escáneres intraorales en la práctica dental está aumentando poco a poco el acceso a modelos dentales tridimensionales \textit{antemortem} \cite{leeClinicalApplicationIntraoral2024}. A ello se suma que hasta 2022 no existía ningún conjunto de datos público de escaneos dentales en 3D que contuviera anotaciones individualizadas para cada diente. El reto 3DTeethSeg permitió la publicación de Teeth3DS, que se convirtió en el primer conjunto de datos público con tales características \cite{ben-hamadou3DTeethSeg223DTeeth2023}. La aparición de estos recursos ayuda a desarrollar y evaluar métodos automáticos para la segmentación, identificación y análisis de la dentición tridimensional, en un contexto donde el interés científico por estos temas va en aumento, como muestra la Figura~\ref{fig:scopus}.
-
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=0.85\textwidth]{imagenes/scopus_publicaciones.png}
-    \caption[Número de documentos por año en Scopus] {Número de documentos por año en Scopus para la consulta del Anexo~\ref{anx:consultas}, realizada el 12 de octubre de 2026. La barra rayada corresponde al año en curso, todavía incompleto.}
-    \label{fig:scopus}
-\end{figure}
-
+La implementación cada vez más frecuente de escáneres intraorales en la práctica dental está aumentando poco a poco el acceso a modelos dentales tridimensionales \textit{antemortem} \cite{leeClinicalApplicationIntraoral2024}. A ello se suma que hasta 2022 no existía ningún conjunto de datos público de escaneos dentales en 3D que contuviera anotaciones individualizadas para cada diente. El reto 3DTeethSeg permitió la publicación de Teeth3DS, que se convirtió en el primer conjunto de datos público con tales características \cite{ben-hamadou3DTeethSeg223DTeeth2023}. La aparición de estos recursos ayuda a desarrollar y evaluar métodos automáticos para la segmentación, identificación y análisis de la dentición tridimensional, en un contexto donde el interés científico por estos temas va en aumento, como se muestra en el Capítulo~\ref{cap:estado-arte}.
 
 \section{Objetivos}
 \label{sec:objetivos}
