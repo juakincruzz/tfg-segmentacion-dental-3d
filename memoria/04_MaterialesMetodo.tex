@@ -195,6 +195,38 @@ La Tabla~\ref{tab:metodo-n3} recoge el método N3, que constituye la propuesta p
     \label{tab:metodo-n3}
 \end{table}
 
+Para calcular el coste de clasificación, se aplica la función \textit{softmax}, descrita en la Sección~\ref{sec:aprendizaje-3d}, a las 33 puntuaciones (\textit{logits}) que proporciona la red para cada punto. A continuación, se estima la probabilidad $p_{ij}$ de que el diente detectado $i$ corresponda a la posición FDI $j$ mediante la media de las probabilidades de los puntos que lo componen:
+\[
+p_{ij} = \frac{1}{|D_i|} \sum_{k \in D_i} p^{\text{punto}}_{kj},
+\]
+donde $D_i$ es el conjunto de puntos pertenecientes al diente $i$ y $p^{\text{punto}}_{kj}$ es la probabilidad que asigna la red al punto $k$ para la clase $j$. Se conservan las probabilidades obtenidas sobre las 33 clases, sin renormalizarlas entre las 16 posiciones de la arcada, de manera que una detección formada por puntos clasificados mayoritariamente como encía presente una probabilidad baja para todas las posiciones dentales. El coste de clasificación se define como
+\[
+C_{\text{clasificación}}(i, j) = -\log\left(\max(p_{ij}, \varepsilon)\right),
+\]
+donde $\varepsilon$ es una constante positiva pequeña que evita calcular el logaritmo de cero. De este modo, cuanto mayor sea la probabilidad asignada a una posición, menor será el coste de asignar el diente a ella.
+
+El coste de posición se calcula a partir de la distancia entre el centroide $\mathbf{c}_i$ del diente detectado y la posición esperada $\boldsymbol{\mu}_j$ en el mapa fijo, expresados en las coordenadas normalizadas a la esfera unidad. Dado que la posición de algunas piezas varía más entre pacientes que la de otras, una misma distancia puede tener distinta relevancia según la pieza considerada. Por ello, se introduce una penalización cuadrática normalizada por la variabilidad de cada posición:
+\[
+C_{\text{posición}}(i, j) = \frac{\lVert \mathbf{c}_i - \boldsymbol{\mu}_j \rVert^2}{2\tilde{\sigma}_j^2},
+\qquad
+\tilde{\sigma}_j = \max(\sigma_j, \sigma_{\min}).
+\]
+Sea $\mathcal{C}_j$ el conjunto de centroides de los dientes con etiqueta FDI $j$ presentes en el conjunto de entrenamiento. La posición esperada y la varianza media por eje se calculan como
+\[
+\boldsymbol{\mu}_j = \frac{1}{|\mathcal{C}_j|} \sum_{\mathbf{c} \in \mathcal{C}_j} \mathbf{c},
+\qquad
+\sigma_j^2 = \frac{1}{3|\mathcal{C}_j|} \sum_{\mathbf{c} \in \mathcal{C}_j} \lVert \mathbf{c} - \boldsymbol{\mu}_j \rVert^2.
+\]
+El límite inferior $\sigma_{\min}$ evita que una variabilidad muy reducida dé lugar a penalizaciones excesivas. Calcular estos parámetros exclusivamente a partir del conjunto de entrenamiento permite mantener una referencia común para todos los escaneos, aunque requiere que estos compartan una misma orientación. Asimismo, la normalización no garantiza que los costes de clasificación y posición se encuentren en la misma escala, por lo que su contribución relativa se ajusta mediante el parámetro $\alpha$.
+
+Cuando el número de detecciones es menor o igual que 16, la aplicación del método húngaro sobre la matriz de costes de las 16 posiciones dentales obliga a asignar una etiqueta FDI a cada detección. Esto supone un problema cuando la segmentación genera falsos positivos. Por ejemplo, en una arcada con 14 dientes presentes y dos ausencias, podrían obtenerse 15 detecciones, una de ellas correspondiente a un fragmento de encía. En este caso, el algoritmo se vería obligado a asignarle una etiqueta FDI, por lo que podría ocupar la posición de un diente ausente o alterar la numeración de las demás piezas. Para evitarlo, se añaden $n$ columnas ficticias de coste constante $\tau$, donde $n$ es el número de detecciones, dando lugar a una matriz de dimensiones $n \times (16+n)$. La asignación de una detección a una de estas columnas supone su rechazo. Puesto que el método húngaro minimiza el coste total, una detección puede rechazarse incluso cuando su menor coste de asignación es inferior a $\tau$, si resulta más favorable asignar esa posición a otra detección. Los valores bajos de $\tau$ favorecen el rechazo, con el riesgo de descartar dientes reales, mientras que los valores elevados favorecen la aceptación de falsos positivos. Las posiciones dentales que quedan sin asignar se consideran posibles ausencias.
+
+Los parámetros $\alpha$ y $\tau$ se ajustarán conjuntamente mediante la validación cruzada descrita en la Sección~\ref{sec:protocolo}, dado que el coste de rechazo se compara con el coste resultante de combinar la información de clasificación y de posición. El uso exclusivo del TIR (Sección~\ref{sec:metricas}) para seleccionarlos podría favorecer configuraciones que rechazasen los dientes más difíciles de identificar, ya que esta métrica únicamente considera los pares de dientes emparejados. Por este motivo, se propone utilizar como criterio de selección la medida $F_1$ de identificación, definida como
+\[
+F_1 = \frac{2\,N_{\text{aciertos}}}{N_{\text{reales}} + N_{\text{numerados}}},
+\]
+donde $N_{\text{aciertos}}$ es el número de dientes identificados correctamente, según el mismo emparejamiento y criterio que el TIR; $N_{\text{reales}}$, el número de dientes presentes en la anotación de referencia; y $N_{\text{numerados}}$, el número de detecciones a las que se ha asignado una etiqueta FDI. Esta medida penaliza tanto la omisión de dientes presentes como la asignación de etiquetas a falsos positivos. Se calculará para cada arcada y, posteriormente, se obtendrá la media, de modo que todas tengan el mismo peso. En caso de empate, se seleccionará la configuración con mayor porcentaje de arcadas numeradas correctamente en su totalidad.
+
 \section{Entorno de trabajo}
 \label{sec:entorno}
 
