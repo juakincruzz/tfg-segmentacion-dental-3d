@@ -60,16 +60,6 @@ La falta de dientes presenta un problema diferente, relacionado con la numeraci�
 
 La complicación crece debido a que la falta de un diente no siempre deja un hueco visible. Cuando no se reemplaza el diente que falta, los dientes adyacentes pueden moverse o inclinarse hacia el espacio vacío, especialmente el situado detrás del hueco (distal), mientras que el diente opuesto en la arcada contraria puede extruirse \cite{craddockOcclusalChangesFollowing2007a, craddockOcclusalChangesFollowing2007b, loveToothMovementEdentulous1971}. No obstante, estos movimientos no se producen siempre y, en la mayoría de los casos, son pequeños, aunque en algunos pacientes el espacio puede reducirse considerablemente, sobre todo cuando la pérdida dental ocurre a una edad temprana \cite{loveToothMovementEdentulous1971, shugarsConsequencesNotReplacing2000}.
 
-
-\subsection{Solución propuesta}
-\label{subsec:solucion-propuesta}
-
-Para numerar los dientes, las técnicas actuales utilizan dos enfoques. Algunos, como TSegNet, una red de segmentación y numeración de dientes en modelos dentales 3D, asignan un número a cada diente individualmente basándose en su forma y ubicación, sin considerar los otros dientes \cite{cuiTSegNetEfficientAccurate2021}, lo que puede llevar a que dos dientes tengan el mismo número. Otros ajustan el resultado posteriormente ordenando los dientes siguiendo la curva de la arcada. Un ejemplo es el método de IGIP, uno de los equipos participantes en el reto 3DTeethSeg, que obtuvo la mejor tasa de identificación \cite{ben-hamadou3DTeethSeg223DTeeth2023}: esta ordenación elimina la repetición y el desorden en los números, pero no detecta la falta de un diente, ya que la secuencia resultante es coherente aunque esté desplazada.
-
-Este trabajo propone comenzar con un esquema fijo que contenga las ubicaciones anatómicas de la arcada y asignar los dientes detectados a esas ubicaciones simultáneamente, en lugar de hacerlo de forma individual. Para ello, se utiliza el método húngaro, un algoritmo que resuelve problemas de asignación emparejando elementos uno a uno de manera que el coste total sea el menor posible \cite{kuhnHungarianMethodAssignment1955}. En este caso, los elementos que se emparejan son los dientes detectados y las 16 posiciones de la arcada. El coste mide lo poco que encaja cada diente en una posición, combinando la probabilidad que la red asigna a cada número FDI y la distancia del diente a la posición esperada. De este modo, cada posición recibe como máximo un diente, lo que evita que se repitan los números FDI y permite que las posiciones sin asignar permanezcan vacías, sin desplazar la numeración del resto de dientes.
-
-El presente trabajo no se centra en la comparación de los perfiles \textit{antemortem} y \textit{postmortem}, sino en la fase anterior a esta, que consiste en conseguir que, a partir de un escaneo, cada diente esté bien delimitado y numerado adecuadamente, lo cual es esencial para realizar cualquier comparación automatizada.
-
 \section{Motivación}
 \label{sec:motivacion}
 
@@ -81,6 +71,8 @@ Una de las limitaciones más importantes de este método es la disponibilidad de
 
 La implementación cada vez más frecuente de escáneres intraorales en la práctica dental está aumentando poco a poco el acceso a modelos dentales tridimensionales \textit{antemortem} \cite{leeClinicalApplicationIntraoral2024}. A ello se suma que hasta 2022 no existía ningún conjunto de datos público de escaneos dentales en 3D que contuviera anotaciones individualizadas para cada diente. El reto 3DTeethSeg permitió la publicación de Teeth3DS, que se convirtió en el primer conjunto de datos público con tales características \cite{ben-hamadou3DTeethSeg223DTeeth2023}. La aparición de estos recursos ayuda a desarrollar y evaluar métodos automáticos para la segmentación, identificación y análisis de la dentición tridimensional, en un contexto donde el interés científico por estos temas va en aumento, como se muestra en el Capítulo~\ref{cap:estado-arte}.
 
+Para numerar los dientes, las técnicas actuales utilizan dos enfoques. Algunos, como TSegNet, una red de segmentación y numeración de dientes en modelos dentales 3D, asignan un número a cada diente individualmente basándose en su forma y ubicación, sin considerar los otros dientes \cite{cuiTSegNetEfficientAccurate2021}, lo que puede llevar a que dos dientes tengan el mismo número. Otros ajustan el resultado posteriormente ordenando los dientes siguiendo la curva de la arcada. Un ejemplo es el método de IGIP, uno de los equipos participantes en el reto 3DTeethSeg, que obtuvo la mejor tasa de identificación \cite{ben-hamadou3DTeethSeg223DTeeth2023}: esta ordenación elimina la repetición y el desorden en los números, pero no detecta la falta de un diente, ya que la secuencia resultante es coherente aunque esté desplazada.
+
 Un Trabajo Fin de Grado anterior, supervisado por los mismos tutores que el presente trabajo, abordó la detección, segmentación e identificación de dientes en imágenes OPT mediante aprendizaje profundo \cite{barcoDeteccionSegmentacion2025}. Se observó que los errores se concentraban en los molares, dado que son los dientes que más frecuentemente están ausentes, lo que provoca que el modelo tenga menos referencias anatómicas para diferenciar estos dientes \cite{barcoDeteccionSegmentacion2025}. El presente trabajo lleva el desafío al ámbito tridimensional y se enfoca precisamente en esta complejidad: asignar a cada diente su número según la notación FDI de manera coherente con el resto de la arcada, aun en casos de dientes ausentes.
 
 \section{Objetivos}
@@ -89,6 +81,39 @@ Un Trabajo Fin de Grado anterior, supervisado por los mismos tutores que el pres
 El propósito general del presente Trabajo Fin de Grado se divide en varios objetivos específicos (OE) que corresponden a las diferentes fases de desarrollo y evaluación del sistema.
 
 \textbf{Objetivo general.} Desarrollar un sistema que posibilite la segmentación y el etiquetado de dientes de manera automática en IOS 3D y que busque una numeración dental coherente, es decir, sin números repetidos y con las posiciones de los dientes ausentes vacías. El procedimiento de asignación propuesto garantiza por construcción que ningún número FDI se asigne a más de un diente; en cambio, que cada diente reciba su número correcto y que las posiciones vacías correspondan realmente a dientes ausentes son propiedades que deberán comprobarse experimentalmente.
+
+Este trabajo propone comenzar con un esquema fijo que contenga las ubicaciones anatómicas de la arcada y asignar los dientes detectados a esas ubicaciones simultáneamente, en lugar de hacerlo de forma individual. Para ello, se utiliza el método húngaro, un algoritmo que resuelve problemas de asignación emparejando elementos uno a uno de manera que el coste total sea el menor posible \cite{kuhnHungarianMethodAssignment1955}. En este caso, los elementos que se emparejan son los dientes detectados y las 16 posiciones de la arcada. El coste mide lo poco que encaja cada diente en una posición, combinando la probabilidad que la red asigna a cada número FDI y la distancia del diente a la posición esperada. De este modo, cada posición recibe como máximo un diente, lo que evita que se repitan los números FDI y permite que las posiciones sin asignar permanezcan vacías, sin desplazar la numeración del resto de dientes.
+
+La Figura~\ref{fig:planteamiento} resume este planteamiento, que se organiza en dos etapas. A partir del IOS 3D, una etapa inicial distingue cada diente de la encía, así como de los dientes adyacentes. En una etapa posterior, se asigna a cada diente su código FDI, considerando la totalidad de la arcada. El resultado es la malla original, donde cada diente está delimitado y numerado.
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[
+        node distance=8mm,
+        caja/.style={draw, rounded corners=2pt, align=center, font=\small,
+                     minimum height=26mm, text width=34mm},
+        flecha/.style={-{Stealth[length=2.5mm]}, thick},
+        rotulo/.style={font=\small\bfseries}
+    ]
+        \node (ios) {\includegraphics[trim=10bp 39bp 579bp 35bp, clip, width=42mm]{imagenes/figura_ios.png}};
+        \node[caja, fill=blue!10, right=of ios] (seg) {\textbf{1. Segmentación}\\[1mm] separar cada diente\\ de la encía y de los\\ demás dientes};
+        \node[caja, fill=orange!15, right=of seg] (num) {\textbf{2. Numeración}\\[1mm] asignar todos los\\ dientes a la vez a las\\ 16 posiciones};
+        \node[right=of num] (res) {\includegraphics[trim=293bp 39bp 292bp 35bp, clip, width=42mm]{imagenes/figura_ios.png}};
+        \node[rotulo, below=1mm of ios] {IOS 3D};
+        \node[rotulo, below=1mm of res] {Dientes numerados};
+        \draw[flecha] (ios) -- (seg);
+        \draw[flecha] (seg) -- (num);
+        \draw[flecha] (num) -- (res);
+    \end{tikzpicture}%
+    }
+    \caption[Planteamiento general del trabajo]{Planteamiento general del trabajo. En el ejemplo, la posición del diente 35, ausente, queda vacía y no desplaza la numeración de los demás. El resultado mostrado corresponde a la numeración de referencia y no a la predicción del sistema. Las dos etapas se detallan en las Secciones~\ref{subsec:metodo-segmentacion} y~\ref{subsec:metodos-numeracion}. Escaneo procedente de Teeth3DS+ \cite{ben-hamadouTeeth3DSExtendedBenchmark2026}, con licencia CC BY-NC-ND 4.0.}
+    \label{fig:planteamiento}
+\end{figure}
+
+El presente trabajo no se centra en la comparación de los perfiles \textit{antemortem} y \textit{postmortem}, sino en la fase anterior a esta, que consiste en conseguir que, a partir de un escaneo, cada diente esté bien delimitado y numerado adecuadamente, lo cual es esencial para realizar cualquier comparación automatizada.
+
+Para alcanzar el objetivo general, se plantean los siguientes objetivos específicos:
 
 \begin{enumerate}[label=\textbf{OE\arabic*.}]
     \item Estudiar el estado del arte en la segmentación y etiquetado automático de dientes en IOS 3D, además de los procedimientos empleados para determinar correspondencias entre piezas dentales.
